@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orchid Garden Flower Shop | অর্কিড গার্ডেন</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Three.js (For the Background) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <!-- Lottie Player (For Micro-interactions) -->
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- Google Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            rose: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              500: '#f43f5e',
+              600: '#e11d48',
+              900: '#881337',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+            bengali: ['Hind Siliguri', 'sans-serif'],
+          },
+          animation: {
+            'float': 'float 6s ease-in-out infinite',
+            'scaleIn': 'scaleIn 0.5s cubic-bezier(0.165, 0.84, 0.44, 1) forwards',
+            'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-20px)' },
+            },
+            scaleIn: {
+              '0%': { opacity: 0, transform: 'scale(0.9)' },
+              '100%': { opacity: 1, transform: 'scale(1)' }
+            },
+            fadeInUp: {
+              '0%': { opacity: 0, transform: 'translateY(20px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --cursor-size: 20px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      color: #1a1a1a;
+      overflow-x: hidden;
+      cursor: none; /* Custom cursor */
+      background-color: #ffffff;
+    }
+
+    /* Three.js Background Container */
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      z-index: -2;
+    }
+
+    /* White Overlay for Readability */
+    .bg-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: -1;
+    }
+
+    /* Custom Cursor */
+    .cursor-dot, .cursor-outline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    .cursor-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #be123c;
+    }
+    .cursor-outline {
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(190, 18, 60, 0.5);
+      transition: width 0.2s, height 0.2s, background-color 0.2s;
+    }
+    body:hover .cursor-outline.hovered {
+      width: 60px;
+      height: 60px;
+      background-color: rgba(190, 18, 60, 0.1);
+      border-color: transparent;
+    }
+
+    /* Glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+    }
+    
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 2px 20px rgba(0,0,0,0.05);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: all 1s cubic-bezier(0.5, 0, 0, 1);
+    }
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Button Ripple */
+    .btn-ripple {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-ripple:after {
+      content: "";
+      background: rgba(255, 255, 255, 0.3);
+      display: block;
+      position: absolute;
+      border-radius: 50%;
+      padding-top: 240%;
+      padding-left: 240%;
+      margin-top: -120%;
+      margin-left: -120%;
+      opacity: 0;
+      transition: all 0.8s;
+    }
+    .btn-ripple:active:after {
+      padding-top: 0;
+      padding-left: 0;
+      margin-top: 0;
+      margin-left: 0;
+      opacity: 1;
+      transition: 0s;
+    }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #fdfbf7; }
+    ::-webkit-scrollbar-thumb { background: #e11d48; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #be123c; }
+  </style>
+</head>
+<body class="selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- Three.js Background -->
+  <div id="canvas-container"></div>
+  <div class="bg-overlay"></div>
+
+  <!-- Custom Cursor -->
+  <div class="cursor-dot hidden md:block"></div>
+  <div class="cursor-outline hidden md:block"></div>
+
+  <!-- Mobile Menu Overlay -->
+  <div id="mobile-menu" class="fixed inset-0 z-50 bg-white/98 backdrop-blur-xl transform translate-x-full transition-transform duration-300 flex flex-col justify-center items-center space-y-8 md:hidden">
+    <button id="close-menu" class="absolute top-6 right-6 p-2 text-gray-600 hover:text-rose-500 hoverable">
+      <span class="material-symbols-outlined text-4xl">close</span>
+    </button>
+    <a href="#home" class="text-3xl font-serif text-gray-800 hover:text-rose-600 hoverable" onclick="toggleMenu()">Home</a>
+    <a href="#about" class="text-3xl font-serif text-gray-800 hover:text-rose-600 hoverable" onclick="toggleMenu()">About</a>
+    <a href="#shop" class="text-3xl font-serif text-gray-800 hover:text-rose-600 hoverable" onclick="toggleMenu()">Shop</a>
+    <a href="#contact" class="text-3xl font-serif text-gray-800 hover:text-rose-600 hoverable" onclick="toggleMenu()">Contact</a>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+    <div class="container mx-auto px-4 md:px-6 py-4">
+      <div class="flex items-center justify-between">
+        <!-- Logo -->
+        <a href="#" class="flex items-center group hoverable">
+          <div class="relative w-10 h-10 flex items-center justify-center bg-rose-50 rounded-full mr-3 overflow-hidden border border-rose-200">
+             <span class="material-symbols-outlined text-rose-500 text-2xl group-hover:scale-110 transition-transform">local_florist</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-xl md:text-2xl font-serif font-bold text-gray-900 leading-none">Orchid Garden</span>
+            <span class="text-xs font-bengali text-rose-600 font-semibold">অর্কিড গার্ডেন</span>
+          </div>
+        </a>
+        
+        <!-- Search Bar (Desktop) -->
+        <div class="hidden lg:flex items-center bg-gray-100/50 rounded-full px-4 py-2 border border-gray-200 w-64 focus-within:w-80 focus-within:border-rose-300 transition-all">
+          <span class="material-symbols-outlined text-gray-400 text-sm">search</span>
+          <input type="text" placeholder="Search flowers..." class="bg-transparent border-none outline-none text-sm ml-2 w-full text-gray-700 placeholder-gray-400">
+        </div>
+
+        <!-- Desktop Links -->
+        <div class="hidden md:flex space-x-8 text-sm font-medium text-gray-600 items-center">
+          <a href="#home" class="hover:text-rose-500 transition-colors hoverable relative group">
+            Home
+            <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-rose-500 transition-all group-hover:w-full"></span>
+          </a>
+          <a href="#about" class="hover:text-rose-500 transition-colors hoverable relative group">
+            About
+            <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-rose-500 transition-all group-hover:w-full"></span>
+          </a>
+          <a href="#shop" class="hover:text-rose-500 transition-colors hoverable relative group">
+            Shop
+            <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-rose-500 transition-all group-hover:w-full"></span>
+          </a>
+          <a href="#contact" class="hover:text-rose-500 transition-colors hoverable relative group">
+            Contact
+            <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-rose-500 transition-all group-hover:w-full"></span>
+          </a>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center gap-3">
+          <a href="#" class="hidden md:flex relative p-2 text-gray-600 hover:text-rose-500 hoverable">
+            <span class="material-symbols-outlined">shopping_bag</span>
+            <span class="absolute top-1 right-1 h-2 w-2 bg-rose-500 rounded-full"></span>
+          </a>
+          <button class="flex items-center text-sm font-medium text-white bg-black hover:bg-rose-600 border border-transparent px-5 py-2.5 rounded-full transition-all hoverable btn-ripple shadow-lg">
+            Follow
+          </button>
+          <button class="md:hidden p-2 text-gray-600 hover:text-rose-500 hoverable" id="open-menu">
+            <span class="material-symbols-outlined text-3xl">menu</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Product Details Modal (Functional) -->
+  <div id="product-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity opacity-0" id="modal-backdrop" onclick="closeModal()"></div>
+    
+    <!-- Modal Content -->
+    <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col md:flex-row transform scale-90 opacity-0 transition-all duration-300" id="modal-content">
+      <button onclick="closeModal()" class="absolute top-4 right-4 z-10 p-2 bg-white/80 backdrop-blur rounded-full hover:bg-rose-100 text-gray-600 hover:text-rose-600 transition-colors hoverable shadow-md">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      
+      <div class="w-full md:w-1/2 h-64 md:h-auto bg-gray-50 relative group">
+        <img id="modal-img" src="" alt="Flower" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+      </div>
+      
+      <div class="w-full md:w-1/2 p-8 lg:p-12 flex flex-col">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold uppercase tracking-wide">In Stock</span>
+          <div class="flex text-yellow-400 text-sm">
+            <span class="material-symbols-outlined text-sm filled">star</span>
+            <span class="material-symbols-outlined text-sm filled">star</span>
+            <span class="material-symbols-outlined text-sm filled">star</span>
+            <span class="material-symbols-outlined text-sm filled">star</span>
+            <span class="material-symbols-outlined text-sm filled">star_half</span>
+          </div>
+        </div>
+
+        <h2 id="modal-title" class="text-3xl lg:text-4xl font-serif font-bold text-gray-900 mb-2"></h2>
+        <p id="modal-price" class="text-3xl text-rose-600 font-serif font-semibold mb-6"></p>
+        
+        <p id="modal-desc" class="text-gray-600 leading-relaxed mb-6 text-sm md:text-base"></p>
+        
+        <!-- Details List -->
+        <div class="space-y-3 mb-8 bg-gray-50 p-4 rounded-xl">
+            <div class="flex items-center text-sm text-gray-700">
+                <span class="material-symbols-outlined text-rose-500 mr-3 text-lg">local_shipping</span>
+                <span>Fast Delivery in Uttara & Dhaka</span>
+            </div>
+            <div class="flex items-center text-sm text-gray-700">
+                <span class="material-symbols-outlined text-rose-500 mr-3 text-lg">verified</span>
+                <span>Freshness Guaranteed</span>
+            </div>
+            <div class="flex items-center text-sm text-gray-700">
+                <span class="material-symbols-outlined text-rose-500 mr-3 text-lg">call</span>
+                <span>Call to Order: 01711-188412</span>
+            </div>
+        </div>
+
+        <div class="mt-auto flex gap-4">
+            <!-- Quantity -->
+            <div class="flex items-center border border-gray-300 rounded-xl">
+                <button class="px-3 py-2 hover:text-rose-600 transition" onclick="adjustQty(-1)">-</button>
+                <input type="text" value="1" id="modal-qty" class="w-8 text-center bg-transparent border-none outline-none font-medium" readonly>
+                <button class="px-3 py-2 hover:text-rose-600 transition" onclick="adjustQty(1)">+</button>
+            </div>
+            <!-- Add to Cart -->
+            <button class="flex-1 bg-gray-900 text-white font-medium py-3 rounded-xl hover:bg-rose-600 transition-all shadow-lg hover:shadow-rose-500/30 hoverable btn-ripple flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-sm">shopping_cart</span> Add to Cart
+            </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="relative z-10 pt-20">
+    
+    <!-- Hero Section -->
+    <section id="home" class="min-h-[90vh] flex items-center relative">
+      <div class="container mx-auto px-6 relative z-10">
+        <div class="flex flex-col md:flex-row items-center gap-16">
+          
+          <div class="md:w-1/2 text-center md:text-left reveal active">
+            <!-- Profile Info Tag -->
+            <div class="inline-flex items-center gap-3 p-2 pr-6 bg-white/80 backdrop-blur border border-gray-200 rounded-full mb-8 shadow-sm hover:shadow-md transition-shadow cursor-default">
+              <div class="w-10 h-10 bg-rose-100 rounded-full flex items-center justify-center">
+                 <span class="material-symbols-outlined text-rose-600">store</span>
+              </div>
+              <div class="text-left">
+                  <p class="text-xs font-bold text-gray-900">Orchid Garden Flower Shop</p>
+                  <p class="text-[10px] text-gray-500">19K Followers • 2 Following</p>
+              </div>
+            </div>
+
+            <h1 class="text-5xl md:text-7xl lg:text-8xl font-serif font-bold text-gray-900 tracking-tight mb-6 leading-[1.1]">
+              Make every <br>
+              <span class="text-rose-600 inline-block animate-float">moment</span> bloom
+            </h1>
+            
+            <p class="text-gray-600 text-lg md:text-xl mb-10 max-w-lg font-light leading-relaxed mx-auto md:mx-0">
+              Premier florist crafting exquisite bouquets, stunning wedding stages, and premium gift hampers. Exceptional service for all of life's celebrations.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center md:justify-start">
+              <a href="#shop" class="bg-gray-900 text-white font-medium rounded-full px-8 py-4 hover:bg-rose-600 transition-all transform hover:scale-105 shadow-xl shadow-gray-900/10 hoverable btn-ripple">
+                Shop Collection
+              </a>
+              <a href="https://wa.me/8801711188412" target="_blank" class="flex items-center justify-center text-gray-800 bg-white/80 border border-gray-200 backdrop-blur font-medium rounded-full px-8 py-4 hover:bg-green-50 hover:border-green-200 hover:text-green-700 transition-all group hoverable">
+                <span class="material-symbols-outlined mr-2">chat</span> WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <!-- Hero Image Parallax -->
+          <div class="md:w-1/2 relative reveal delay-200">
+            <div class="relative w-full aspect-[4/5] max-w-md mx-auto">
+              <!-- Back Card -->
+              <div class="absolute inset-0 bg-rose-100 rounded-[2.5rem] transform rotate-6 opacity-30"></div>
+              
+              <!-- Main Image (Using image/5.jpg as hero placeholder) -->
+              <img src="image/5.jpg" 
+                   alt="Featured Bouquet" 
+                   class="relative z-10 w-full h-full object-cover rounded-[2rem] shadow-2xl transition-all duration-700 hover:rotate-1 border-8 border-white/80">
+              
+              <!-- Floating Info Card -->
+              <div class="absolute bottom-10 -right-6 z-20 glass-card p-5 rounded-2xl flex items-center gap-4 animate-float shadow-xl max-w-[200px]">
+                <div class="bg-green-100 p-2.5 rounded-full text-green-600">
+                    <span class="material-symbols-outlined">local_shipping</span>
+                </div>
+                <div>
+                  <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Delivery</p>
+                  <p class="text-sm font-bold text-gray-900 leading-tight">All Over Dhaka</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Details / Info Section -->
+    <section id="about" class="py-20">
+      <div class="container mx-auto px-6 max-w-7xl">
+        <div class="grid md:grid-cols-3 gap-6 reveal">
+            <!-- Location -->
+            <div class="glass-card p-8 rounded-3xl hover:border-rose-300 transition-all duration-300 group hoverable text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10">
+                    <span class="material-symbols-outlined text-6xl">location_on</span>
+                </div>
+                <h3 class="text-xl font-serif font-bold mb-4 text-gray-900">Visit Us</h3>
+                <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                    House# 11, Road #15 (Rabindra Sarani),<br>
+                    Sector # 03, Uttara, Dhaka-1230,<br>
+                    Bangladesh
+                </p>
+                <a href="https://maps.google.com" target="_blank" class="text-rose-600 text-xs font-bold uppercase tracking-wider hover:underline">Get Directions</a>
+            </div>
+
+            <!-- Contact -->
+            <div class="glass-card p-8 rounded-3xl hover:border-rose-300 transition-all duration-300 group hoverable text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10">
+                    <span class="material-symbols-outlined text-6xl">perm_phone_msg</span>
+                </div>
+                <h3 class="text-xl font-serif font-bold mb-4 text-gray-900">Contact Info</h3>
+                <p class="text-gray-600 text-sm leading-relaxed mb-1">
+                    <span class="font-semibold">Mobile:</span> 01711-188412
+                </p>
+                <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                    <span class="font-semibold">Email:</span> orchidgarden90@gmail.com
+                </p>
+                <div class="flex justify-center gap-4">
+                    <a href="mailto:orchidgarden90@gmail.com" class="p-2 bg-gray-100 rounded-full hover:bg-rose-500 hover:text-white transition-colors"><span class="material-symbols-outlined text-sm">mail</span></a>
+                    <a href="tel:01711188412" class="p-2 bg-gray-100 rounded-full hover:bg-rose-500 hover:text-white transition-colors"><span class="material-symbols-outlined text-sm">call</span></a>
+                </div>
+            </div>
+
+            <!-- Hours/Stats -->
+            <div class="glass-card p-8 rounded-3xl hover:border-rose-300 transition-all duration-300 group hoverable text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10">
+                    <span class="material-symbols-outlined text-6xl">schedule</span>
+                </div>
+                <h3 class="text-xl font-serif font-bold mb-4 text-gray-900">Details</h3>
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                    <span class="text-green-600 font-bold text-sm">Open Now</span>
+                </div>
+                <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                    2 Reviews • 19K Followers
+                </p>
+                <p class="text-xs text-gray-400">Khulna Division, Bangladesh + 9 Locations</p>
+            </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Banner -->
+    <section class="py-12 relative overflow-hidden">
+        <div class="absolute inset-0 bg-rose-50/50 -z-10 skew-y-3 transform origin-bottom-right"></div>
+        <div class="container mx-auto px-6">
+            <div class="flex flex-wrap justify-center gap-8 md:gap-16 opacity-80 reveal">
+                <div class="flex items-center gap-3">
+                    <lottie-player src="https://assets2.lottiefiles.com/packages/lf20_t2yx36.json" background="transparent" speed="1" style="width: 50px; height: 50px;" loop autoplay></lottie-player>
+                    <span class="font-medium text-gray-700">Same Day Delivery</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <lottie-player src="https://assets10.lottiefiles.com/packages/lf20_4kji20Y93r.json" background="transparent" speed="1" style="width: 50px; height: 50px;" loop autoplay></lottie-player>
+                    <span class="font-medium text-gray-700">Fresh Flowers</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <lottie-player src="https://assets3.lottiefiles.com/packages/lf20_fev3n9.json" background="transparent" speed="1" style="width: 40px; height: 40px;" loop autoplay></lottie-player>
+                    <span class="font-medium text-gray-700">Custom Events</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Shop/Products Section -->
+    <section id="shop" class="py-24">
+      <div class="container mx-auto px-6 max-w-7xl">
+        <div class="flex flex-col md:flex-row justify-between items-end mb-12 reveal">
+          <div class="mb-6 md:mb-0">
+            <span class="text-rose-600 font-bold tracking-wider uppercase text-xs mb-2 block">Our Collection</span>
+            <h2 class="text-4xl md:text-5xl font-serif font-bold text-gray-900">Featured Arrangements</h2>
+          </div>
+          <!-- Filter Buttons -->
+          <div class="flex gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto">
+            <button class="px-6 py-2 rounded-full bg-black text-white text-sm font-medium hoverable whitespace-nowrap">All</button>
+            <button class="px-6 py-2 rounded-full border border-gray-300 hover:bg-black hover:text-white transition-all text-sm font-medium hoverable whitespace-nowrap">Bouquets</button>
+            <button class="px-6 py-2 rounded-full border border-gray-300 hover:bg-black hover:text-white transition-all text-sm font-medium hoverable whitespace-nowrap">Event Decor</button>
+            <button class="px-6 py-2 rounded-full border border-gray-300 hover:bg-black hover:text-white transition-all text-sm font-medium hoverable whitespace-nowrap">Gift Hampers</button>
+          </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8" id="product-grid">
+          <!-- Products will be injected via JS -->
+        </div>
+
+        <div class="mt-16 text-center">
+          <button class="inline-flex items-center justify-center px-8 py-3 border-2 border-gray-900 text-gray-900 font-bold rounded-full hover:bg-gray-900 hover:text-white transition-all hoverable btn-ripple">
+            View All Products <span class="material-symbols-outlined ml-2">arrow_right_alt</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA / Contact Footer Top -->
+    <section id="contact" class="py-32 bg-gray-900 text-white relative overflow-hidden">
+      <!-- Abstract shapes -->
+      <div class="absolute top-0 right-0 w-96 h-96 bg-rose-600 rounded-full blur-[128px] opacity-20"></div>
+      <div class="absolute bottom-0 left-0 w-96 h-96 bg-blue-600 rounded-full blur-[128px] opacity-20"></div>
+
+      <div class="container mx-auto px-6 text-center reveal relative z-10">
+        <h2 class="text-4xl md:text-6xl font-serif font-bold tracking-tight mb-8">Ready to surprise someone?</h2>
+        <p class="text-gray-400 text-lg mb-12 max-w-xl mx-auto">Send love today with Orchid Garden. Freshness guaranteed with every delivery across Dhaka.</p>
+        <div class="flex flex-col sm:flex-row gap-6 justify-center">
+          <a href="https://wa.me/8801711188412" target="_blank" class="bg-green-600 text-white font-bold rounded-full px-10 py-4 hover:bg-green-700 transition-all hoverable shadow-lg flex items-center justify-center gap-2">
+             <span class="material-symbols-outlined">chat</span> Message on WhatsApp
+          </a>
+          <a href="tel:01711188412" class="bg-white text-gray-900 font-bold rounded-full px-10 py-4 hover:bg-gray-100 transition-all hoverable flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined">call</span> Call 01711-188412
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-950 text-white border-t border-gray-900 pt-20 pb-10">
+      <div class="container mx-auto px-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
+          <div class="col-span-1 lg:col-span-2">
+            <div class="flex items-center mb-6">
+              <span class="material-symbols-outlined text-rose-500 text-3xl">local_florist</span>
+              <div class="ml-2">
+                 <span class="text-2xl font-serif font-bold block leading-none">Orchid Garden</span>
+                 <span class="text-xs text-gray-500 font-bengali">অর্কিড গার্ডেন</span>
+              </div>
+            </div>
+            <p class="text-gray-400 text-sm max-w-xs mb-6 leading-relaxed">
+              Making every moment special with the finest flowers in Dhaka. We deliver happiness, one bouquet at a time.
+            </p>
+            <div class="flex gap-4">
+              <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:bg-rose-600 transition-all hoverable"><i class="material-symbols-outlined text-sm">public</i></a>
+              <a href="mailto:orchidgarden90@gmail.com" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:bg-rose-600 transition-all hoverable"><i class="material-symbols-outlined text-sm">mail</i></a>
+            </div>
+          </div>
+          
+          <div>
+            <h4 class="font-bold mb-6 text-white font-serif tracking-wide">Quick Links</h4>
+            <ul class="space-y-3 text-sm text-gray-400">
+              <li><a href="#home" class="hover:text-rose-400 transition-colors hoverable">Home</a></li>
+              <li><a href="#shop" class="hover:text-rose-400 transition-colors hoverable">Shop</a></li>
+              <li><a href="#about" class="hover:text-rose-400 transition-colors hoverable">About Us</a></li>
+              <li><a href="#contact" class="hover:text-rose-400 transition-colors hoverable">Contact</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="font-bold mb-6 text-white font-serif tracking-wide">Legal</h4>
+            <ul class="space-y-3 text-sm text-gray-400">
+              <li><a href="#" class="hover:text-rose-400 transition-colors hoverable">Privacy Policy</a></li>
+              <li><a href="#" class="hover:text-rose-400 transition-colors hoverable">Terms of Service</a></li>
+            </ul>
+          </div>
+          
+           <div>
+            <h4 class="font-bold mb-6 text-white font-serif tracking-wide">Find Us</h4>
+            <ul class="space-y-3 text-sm text-gray-400">
+              <li class="flex items-start gap-2">
+                  <span class="material-symbols-outlined text-rose-500 text-sm mt-1">location_on</span>
+                  <span>Sector #03, Uttara, Dhaka</span>
+              </li>
+              <li class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-rose-500 text-sm">call</span>
+                  <span>01711-188412</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        
+        <div class="border-t border-gray-900 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
+          <p>&copy; 2026 Orchid Garden Flower Shop. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- JavaScript Logic -->
+  <script>
+    /* =========================================
+       1. Three.js Aurora Background
+       ========================================= */
+    const initBackground = () => {
+        let scene, camera, renderer, material;
+        let startTime = Date.now();
+        const container = document.getElementById('canvas-container');
+
+        const vertexShader = `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+
+        const fragmentShader = `
+            uniform float iTime;
+            uniform vec2 iResolution;
+            varying vec2 vUv;
+            #define S smoothstep
+
+            vec4 Line(vec2 uv, float speed, float height, vec3 col) {
+                uv.y += S(1., 0., abs(uv.x)) * sin(iTime * speed + uv.x * height) * 0.2;
+                return vec4(S(0.06 * S(0.2, 0.9, abs(uv.x)), 0., abs(uv.y) - 0.004) * col, 1.0) * S(1., 0.3, abs(uv.x));
+            }
+
+            void main() {
+                vec2 uv = (vUv - 0.5) * vec2(iResolution.x / iResolution.y, 1.0);
+                vec4 O = vec4(0.);
+                for (float i = 0.; i <= 5.; i += 1.) {
+                    float t = i / 5.;
+                    float timeOffset = iTime * 0.3 + t * 2.0;
+                    vec3 auroraColor = vec3(
+                        0.1 + 0.6 * sin(timeOffset + t * 3.14159),
+                        0.3 + 0.7 * sin(timeOffset * 1.3 + t * 2.0),
+                        0.4 + 0.6 * cos(timeOffset * 0.8 + t * 1.5)
+                    );
+                    auroraColor = mix(auroraColor, vec3(0.0, 0.8, 0.6), sin(timeOffset + t) * 0.5 + 0.5);
+                    auroraColor = mix(auroraColor, vec3(0.7, 0.2, 0.9), cos(timeOffset * 0.7 + t * 1.2) * 0.3 + 0.3);
+                    O += Line(uv, 1. + t * 0.8, 4. + t, auroraColor);
+                }
+                gl_FragColor = O;
+            }
+        `;
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            material = new THREE.ShaderMaterial({
+                vertexShader: vertexShader,
+                fragmentShader: fragmentShader,
+                uniforms: {
+                    iTime: { value: 0 },
+                    iResolution: { value: new THREE.Vector2(window.innerWidth * 2, window.innerHeight * 2) }
+                }
+            });
+
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            const plane = new THREE.Mesh(geometry, material);
+            scene.add(plane);
+
+            animate();
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            material.uniforms.iTime.value = (Date.now() - startTime) * 0.001;
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            material.uniforms.iResolution.value.set(window.innerWidth * 2, window.innerHeight * 2);
+        }
+
+        init();
+    };
+
+    /* =========================================
+       2. Application Logic (Flower Shop)
+       ========================================= */
+
+    // Product Data - Updated with requested images
+    const products = [
+      {
+        id: 1,
+        name: "Pink Lily & Rose Box",
+        price: "3,500.00৳",
+        image: "image/1.jpg",
+        description: "A sophisticated arrangement of pink lilies and roses in a sleek black box."
+      },
+      {
+        id: 2,
+        name: "Elegant White Wedding Stage",
+        price: "45,000.00৳",
+        image: "image/2.jpg",
+        description: "Classic white floral wall decoration with greenery for a timeless wedding backdrop."
+      },
+      {
+        id: 3,
+        name: "Floral Staircase Styling",
+        price: "15,000.00৳",
+        image: "image/3.jpg",
+        description: "Transform your venue entrance with lush white flowers and greenery cascading down the staircase."
+      },
+      {
+        id: 4,
+        name: "Pink Paradise Bouquet",
+        price: "2,800.00৳",
+        image: "image/4.jpg",
+        description: "A vibrant hand bouquet featuring large pink lilies and gerberas, wrapped in style."
+      },
+      {
+        id: 5,
+        name: "Majestic White Lilies",
+        price: "3,200.00৳",
+        image: "image/5.jpg",
+        description: "Premium white lilies arranged with baby's breath in elegant black and gold wrapping."
+      },
+      {
+        id: 6,
+        name: "Romantic Pink Stage Decor",
+        price: "55,000.00৳",
+        image: "image/6.jpg",
+        description: "A fairy-tale stage setup with flowing pink drapes and asymmetrical floral arrangements."
+      },
+      {
+        id: 7,
+        name: "Enchanted Wisteria Setup",
+        price: "60,000.00৳",
+        image: "image/7.jpg",
+        description: "Luxurious overhead floral chandelier with hanging wisteria and pastel blooms."
+      },
+      {
+        id: 8,
+        name: "Floral Arch Wedding Stage",
+        price: "50,000.00৳",
+        image: "image/8.jpg",
+        description: "A stunning circular floral arch creates the perfect frame for the bride and groom."
+      },
+      {
+        id: 9,
+        name: "Premium Snack Hamper",
+        price: "4,500.00৳",
+        image: "image/9.jpg",
+        description: "A curated blue basket filled with Nutrilife, Pringles, cookies, and other gourmet treats."
+      },
+      {
+        id: 10,
+        name: "Corporate Gift Bundle",
+        price: "4,200.00৳",
+        image: "image/10.jpg",
+        description: "A selection of premium gift baskets perfect for corporate gifting and festivals."
+      },
+      {
+        id: 11,
+        name: "Sweet & Savory Basket",
+        price: "3,800.00৳",
+        image: "image/11.jpg",
+        description: "Delightful mix of Toblerone chocolate, Pringles, and snacks in a decorative basket."
+      },
+      {
+        id: 12,
+        name: "Celebration Hamper",
+        price: "5,000.00৳",
+        image: "image/12.jpg",
+        description: "The ultimate celebration kit featuring non-alcoholic champagne and premium chocolates."
+      },
+      {
+        id: 13,
+        name: "Daily Essentials Gift Pack",
+        price: "3,500.00৳",
+        image: "image/13.jpg",
+        description: "Practical and thoughtful basket with noodles, snacks, and pantry favorites."
+      },
+      {
+        id: 14,
+        name: "Classic Gourmet Basket",
+        price: "4,000.00৳",
+        image: "image/14.jpg",
+        description: "An elegant brown basket containing Fox's candy, Lavi juice, peanut butter, and cookies."
+      },
+      {
+        id: 15,
+        name: "Luxury Tea & Treats",
+        price: "4,800.00৳",
+        image: "image/15.jpg",
+        description: "A sophisticated hamper with Twining's tea, coffee, and an assortment of sweet biscuits."
+      }
+    ];
+
+    // Render Products
+    const grid = document.getElementById('product-grid');
+    products.forEach((product, index) => {
+      const delay = index * 50;
+      const card = `
+        <div class="glass-card rounded-2xl overflow-hidden product-card group reveal h-full flex flex-col hover:border-rose-400 border border-transparent" style="transition-delay: ${delay}ms" onclick="openModal(${product.id})">
+          <div class="relative h-72 overflow-hidden cursor-pointer">
+            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+            <div class="absolute top-3 right-3 bg-white/95 backdrop-blur px-3 py-1.5 rounded-lg text-sm font-bold text-gray-900 shadow-sm">
+              ${product.price}
+            </div>
+            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <span class="bg-white text-black px-6 py-2 rounded-full font-medium text-sm transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 shadow-xl hoverable">View Details</span>
+            </div>
+          </div>
+          <div class="p-6 flex-1 flex flex-col">
+            <h3 class="font-serif font-bold text-lg text-gray-900 mb-1 leading-tight group-hover:text-rose-600 transition-colors">${product.name}</h3>
+            <p class="text-xs text-gray-400 uppercase tracking-wide mb-3">Orchid Garden Special</p>
+            <p class="text-sm text-gray-500 mb-4 line-clamp-2">${product.description}</p>
+            <div class="mt-auto flex justify-between items-center border-t border-gray-200/50 pt-4">
+              <button class="text-rose-600 text-sm font-bold uppercase tracking-wide hover:underline hoverable">Add to Cart</button>
+              <button class="text-gray-400 hover:text-rose-500 hoverable transition-colors"><span class="material-symbols-outlined">favorite</span></button>
+            </div>
+          </div>
+        </div>
+      `;
+      grid.innerHTML += card;
+    });
+
+    // Modal Functions
+    const modal = document.getElementById('product-modal');
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalContent = document.getElementById('modal-content');
+    const qtyInput = document.getElementById('modal-qty');
+
+    function openModal(id) {
+      const product = products.find(p => p.id === id);
+      if(!product) return;
+      
+      document.getElementById('modal-img').src = product.image;
+      document.getElementById('modal-title').textContent = product.name;
+      document.getElementById('modal-price').textContent = product.price;
+      document.getElementById('modal-desc').textContent = product.description;
+      qtyInput.value = 1;
+      
+      modal.classList.remove('hidden');
+      
+      // Animations for opening
+      setTimeout(() => {
+        modalBackdrop.classList.remove('opacity-0');
+        modalContent.classList.remove('scale-90', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+      }, 10);
+      
+      document.body.style.overflow = 'hidden'; 
+    }
+    
+    function closeModal() {
+      // Animations for closing
+      modalBackdrop.classList.add('opacity-0');
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-90', 'opacity-0');
+      
+      setTimeout(() => {
+          modal.classList.add('hidden');
+          document.body.style.overflow = ''; 
+      }, 300);
+    }
+
+    function adjustQty(amount) {
+        let val = parseInt(qtyInput.value);
+        val += amount;
+        if(val < 1) val = 1;
+        qtyInput.value = val;
+    }
+
+    // Navbar Scroll Effect
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 20) {
+        navbar.classList.add('glass-nav');
+      } else {
+        navbar.classList.remove('glass-nav');
+      }
+    });
+
+    // Mobile Menu
+    const mobileMenu = document.getElementById('mobile-menu');
+    const openBtn = document.getElementById('open-menu');
+    const closeBtn = document.getElementById('close-menu');
+
+    function toggleMenu() {
+      mobileMenu.classList.toggle('translate-x-full');
+    }
+    openBtn.addEventListener('click', toggleMenu);
+    closeBtn.addEventListener('click', toggleMenu);
+
+    // Scroll Observer (Reveal Animation)
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // Custom Cursor
+    const cursorDot = document.querySelector('.cursor-dot');
+    const cursorOutline = document.querySelector('.cursor-outline');
+
+    window.addEventListener('mousemove', (e) => {
+      const posX = e.clientX;
+      const posY = e.clientY;
+
+      cursorDot.style.left = `${posX}px`;
+      cursorDot.style.top = `${posY}px`;
+
+      cursorOutline.animate({
+        left: `${posX}px`,
+        top: `${posY}px`
+      }, { duration: 500, fill: "forwards" });
+    });
+
+    // Add Hover classes dynamically to anything clickable
+    document.addEventListener('mouseover', (e) => {
+        if(e.target.closest('.hoverable')) {
+            cursorOutline.classList.add('hovered');
+        } else {
+            cursorOutline.classList.remove('hovered');
+        }
+    });
+
+    // Init Three.js
+    initBackground();
+
+  </script>
+</body>
+</html>
